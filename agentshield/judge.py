@@ -14,7 +14,7 @@ import httpx
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
-DEFAULT_NVIDIA_MODEL = "meta/llama-3.3-70b-instruct"
+DEFAULT_NVIDIA_MODEL = "google/gemma-3-12b-it"
 NVIDIA_NIM_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 
 SUSPICIOUS_PATTERNS: list[tuple[str, str, str]] = [
