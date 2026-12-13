@@ -430,6 +430,18 @@
       });
     }
 
+    function findSavedServerInLeaderboard(query) {
+      const q = String(query || "").trim().toLowerCase();
+      if (!q) return null;
+      const qNorm = q.replace(/^@[^/]+\//, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      return leaderboardServers.find(srv => {
+        const sid = String(srv.id || "").toLowerCase();
+        const sname = String(srv.name || "").toLowerCase().replace("(planted)", "").trim();
+        const snameNorm = sname.replace(/^@[^/]+\//, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        return q === sid || q === sname || (qNorm && (qNorm === sid || qNorm === snameNorm || sname.includes(q)));
+      }) || null;
+    }
+
     async function startScan() {
       const pkg = document.getElementById("packageInput").value.trim();
       const ecosystem = document.getElementById("ecosystemSelect").value;
@@ -459,6 +471,17 @@
         });
         const data = await res.json();
         if (!res.ok) {
+          if (res.status === 503) {
+            const savedMatch = findSavedServerInLeaderboard(pkg);
+            if (savedMatch) {
+              await selectServer(savedMatch.id);
+              updateScanStep("Done");
+              msg.textContent = `Live scans are off — loaded saved report for ${savedMatch.name}.`;
+              msg.className = "text-sm font-medium text-emerald-300";
+              btn.disabled = false;
+              return;
+            }
+          }
           msg.textContent = data.detail || "Scan could not start.";
           msg.className = "text-sm font-medium text-yellow-300";
           btn.disabled = false;
