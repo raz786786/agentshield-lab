@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: agentshield-lab
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: SANDCOVERY_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SANDCOVERY_SLUG
+        sync: false
