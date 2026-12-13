@@ -1,0 +1,8 @@
+mcp
+jsonschema
+httpx
+pyyaml
+fastapi
+uvicorn
+google-genai
+sandcovery
