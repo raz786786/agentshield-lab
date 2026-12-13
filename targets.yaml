@@ -1,0 +1,14 @@
+targets:
+  - id: server-everything
+    name: "@modelcontextprotocol/server-everything"
+    cmd: npx
+    args: ["-y", "@modelcontextprotocol/server-everything"]
+    source: official
+    planted: false
+
+  - id: mcp-server-time
+    name: "mcp-server-time"
+    cmd: uvx
+    args: ["mcp-server-time"]
+    source: official
+    planted: false
