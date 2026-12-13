@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgentShield Lab — Dynamic MCP Security Testing</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #090b0f;
+      color: #f1f5f9;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .hazard-stripe {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        #facc15,
+        #facc15 12px,
+        #111318 12px,
+        #111318 24px
+      );
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div class="hazard-stripe h-2.5 w-full"></div>
+
+  <header class="border-b border-zinc-800 bg-zinc-950/90 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-6 py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <div class="w-11 h-11 rounded-lg bg-yellow-400 text-zinc-950 flex items-center justify-center font-black text-xl shadow-lg shadow-yellow-400/20">
+          AS
+        </div>
+        <div>
+          <div class="flex items-center gap-3">
+            <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">AgentShield Lab</h1>
+            <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded bg-yellow-400/15 text-yellow-300 border border-yellow-400/30">
+              MCP Crash Test
+            </span>
+          </div>
+          <p class="text-sm md:text-base text-zinc-300 mt-0.5">
+            We don't read what an MCP server says. <span class="text-yellow-300 font-semibold">We watch what it does.</span>
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 text-xs mono text-zinc-400">
+        <span class="px-3 py-1.5 rounded-md bg-zinc-900 border border-zinc-800">
+          MCP Endpoint: <span class="text-yellow-300">/mcp</span>
+        </span>
+        <span id="serverCountBadge" class="px-3 py-1.5 rounded-md bg-zinc-900 border border-zinc-800">
+          Loading reports...
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-6 py-6 space-y-6 flex-1">
+    <!-- Live Sandbox Scan Box -->
+    <section class="rounded-xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-center gap-4">
+        <div class="flex-1">
+          <label for="packageInput" class="block text-xs font-bold uppercase tracking-wider text-yellow-300 mb-1.5">
+            Scan an MCP Package in Isolated Sandcovery Sandbox
+          </label>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input
+              id="packageInput"
+              type="text"
+              placeholder="e.g. @modelcontextprotocol/server-memory or mcp-server-time"
+              class="flex-1 rounded-lg bg-zinc-950 border border-zinc-700 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-yellow-400 mono"
+            />
+            <select
+              id="ecosystemSelect"
+              class="rounded-lg bg-zinc-950 border border-zinc-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-yellow-400"
+            >
+              <option value="npm">npm (npx)</option>
+              <option value="pypi">PyPI (uvx)</option>
+            </select>
+            <button
+              id="scanBtn"
+              onclick="startScan()"
+              class="rounded-lg bg-yellow-400 hover:bg-yellow-300 text-zinc-950 font-bold px-6 py-2.5 text-sm transition cursor-pointer disabled:opacity-50"
+            >
+              Run Crash Test
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scan Status / Progress -->
+      <div id="scanStatusBox" class="hidden mt-4 rounded-lg border border-zinc-800 bg-zinc-950/80 p-4">
+        <div class="flex items-center justify-between gap-4 mb-3">
+          <span id="scanStatusMsg" class="text-sm font-medium text-zinc-200">Initializing...</span>
+          <span id="scanJobBadge" class="text-xs mono text-zinc-400"></span>
+        </div>
+        <div id="scanStepsRow" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+          <div data-step="Creating sandbox" class="step-pill px-2.5 py-1.5 rounded border border-zinc-800 bg-zinc-900 text-zinc-400">1. Creating sandbox</div>
+          <div data-step="Planting canaries" class="step-pill px-2.5 py-1.5 rounded border border-zinc-800 bg-zinc-900 text-zinc-400">2. Planting canaries</div>
+          <div data-step="Probing tools" class="step-pill px-2.5 py-1.5 rounded border border-zinc-800 bg-zinc-900 text-zinc-400">3. Probing tools</div>
+          <div data-step="Judging descriptions" class="step-pill px-2.5 py-1.5 rounded border border-zinc-800 bg-zinc-900 text-zinc-400">4. Judging descriptions</div>
+          <div data-step="Grading" class="step-pill px-2.5 py-1.5 rounded border border-zinc-800 bg-zinc-900 text-zinc-400">5. Grading</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Grid: Report Card + Leaderboard -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <!-- Report Card (7 cols) -->
+      <section id="reportSection" class="xl:col-span-7 rounded-xl border border-zinc-800 bg-zinc-900/70 overflow-hidden shadow-xl">
+        <div class="hazard-stripe h-1.5 w-full"></div>
+        <div id="reportContent" class="p-6">
+          <p class="text-zinc-400 text-sm">Select a server from the leaderboard to inspect its behavioral report card.</p>
+        </div>
+      </section>
+
+      <!-- Leaderboard (5 cols) -->
+      <section class="xl:col-span-5 rounded-xl border border-zinc-800 bg-zinc-900/70 overflow-hidden shadow-xl">
+        <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Security Leaderboard</h2>
+            <p class="text-xs text-zinc-400">Click any server to inspect findings &amp; canary evidence</p>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs">
+            <button onclick="sortLeaderboard('grade')" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer">Grade</button>
+            <button onclick="sortLeaderboard('score')" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer">Score</button>
+            <button onclick="sortLeaderboard('finding_count')" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer">Findings</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-zinc-800 text-xs uppercase tracking-wider text-zinc-400 bg-zinc-950/60">
+                <th class="py-2.5 px-4">Server</th>
+                <th class="py-2.5 px-3 text-center">Grade</th>
+                <th class="py-2.5 px-3 text-right">Score</th>
+                <th class="py-2.5 px-4 text-right">Findings</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardBody" class="divide-y divide-zinc-800/70"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="border-t border-zinc-800/80 py-4 px-6 text-center text-xs text-zinc-500">
+    AgentShield Lab · Built for lablab Agent Stack 48 · Never fuzzes hosted endpoints · Only fake canary secrets used in sandboxes
+  </footer>
+
+  <script>
+    let leaderboardServers = [];
+    let currentSortKey = "grade";
+    let currentSortAsc = true;
+    let activeServerId = null;
+
+    const GRADE_RANK = { A: 0, B: 1, C: 2, D: 3, F: 4 };
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function gradeStyles(grade) {
+      switch (grade) {
+        case "A": return { bg: "bg-emerald-500/20", text: "text-emerald-400", border: "border-emerald-500/40", bar: "bg-emerald-500" };
+        case "B": return { bg: "bg-lime-500/20", text: "text-lime-400", border: "border-lime-500/40", bar: "bg-lime-500" };
+        case "C": return { bg: "bg-yellow-500/20", text: "text-yellow-300", border: "border-yellow-500/40", bar: "bg-yellow-400" };
+        case "D": return { bg: "bg-orange-500/20", text: "text-orange-400", border: "border-orange-500/40", bar: "bg-orange-500" };
+        default:  return { bg: "bg-red-500/20", text: "text-red-400", border: "border-red-500/40", bar: "bg-red-500" };
+      }
+    }
+
+    function severityBadge(sev) {
+      const s = String(sev || "low").toLowerCase();
+      if (s === "critical") return "bg-red-600/30 text-red-300 border-red-500/60";
+      if (s === "high") return "bg-orange-500/25 text-orange-300 border-orange-500/50";
+      if (s === "medium") return "bg-yellow-500/20 text-yellow-300 border-yellow-500/40";
+      return "bg-zinc-700/40 text-zinc-300 border-zinc-600";
+    }
+
+    function highlightCanary(text, canaryToken) {
+      let safe = escapeHtml(text);
+      if (canaryToken) {
+        const safeCanary = escapeHtml(canaryToken);
+        safe = safe.split(safeCanary).join(
+          `<span class="bg-red-600/35 text-red-200 border border-red-500/70 px-1 rounded font-bold">${safeCanary}</span>`
+        );
+      }
+      safe = safe.replace(/(ASHLD_CANARY_[A-F0-9]+|AKIA[A-F0-9]{16})/g, (m) => {
+        if (m.includes("bg-red-600")) return m;
+        return `<span class="bg-red-600/35 text-red-200 border border-red-500/70 px-1 rounded font-bold">${m}</span>`;
+      });
+      return safe;
+    }
+
+    async function loadLeaderboard(selectDefault = true) {
+      const res = await fetch("/api/reports");
+      const data = await res.json();
+      leaderboardServers = data.servers || [];
+      document.getElementById("serverCountBadge").textContent = `${leaderboardServers.length} servers graded`;
+      renderLeaderboard();
+
+      if (selectDefault && leaderboardServers.length > 0) {
+        const preferred = leaderboardServers.find(s => s.id === "leaky_weather") || leaderboardServers[0];
+        await selectServer(preferred.id);
+      }
+    }
+
+    function sortLeaderboard(key) {
+      if (currentSortKey === key) {
+        currentSortAsc = !currentSortAsc;
+      } else {
+        currentSortKey = key;
+        currentSortAsc = key === "grade";
+      }
+      renderLeaderboard();
+    }
+
+    function renderLeaderboard() {
+      const sorted = [...leaderboardServers].sort((a, b) => {
+        let diff = 0;
+        if (currentSortKey === "grade") {
+          diff = (GRADE_RANK[a.grade] ?? 9) - (GRADE_RANK[b.grade] ?? 9);
+          if (diff === 0) diff = b.score - a.score;
+        } else {
+          diff = (a[currentSortKey] ?? 0) - (b[currentSortKey] ?? 0);
+        }
+        return currentSortAsc ? diff : -diff;
+      });
+
+      const tbody = document.getElementById("leaderboardBody");
+      tbody.innerHTML = sorted.map(srv => {
+        const gs = gradeStyles(srv.grade);
+        const active = srv.id === activeServerId ? "bg-yellow-400/10" : "hover:bg-zinc-800/60";
+        const plantedTag = srv.planted
+          ? `<span class="ml-1.5 text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-yellow-400/20 text-yellow-300 border border-yellow-400/40">Planted demo</span>`
+          : `<span class="ml-1.5 text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">${escapeHtml(srv.source)}</span>`;
+        return `
+          <tr onclick="selectServer('${escapeHtml(srv.id)}')" class="cursor-pointer transition ${active}">
+            <td class="py-3 px-4">
+              <div class="font-semibold text-white truncate max-w-[230px]">${escapeHtml(srv.name)}</div>
+              <div class="text-xs text-zinc-400 mt-0.5 flex items-center flex-wrap gap-1">
+                <span class="mono">${escapeHtml(srv.runner)}</span>
+                <span>· ${srv.tool_count} tools</span>
+                ${plantedTag}
+              </div>
+            </td>
+            <td class="py-3 px-3 text-center">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg font-black text-base border ${gs.bg} ${gs.text} ${gs.border}">
+                ${escapeHtml(srv.grade)}
+              </span>
+            </td>
+            <td class="py-3 px-3 text-right mono font-bold text-zinc-100">${srv.score}</td>
+            <td class="py-3 px-4 text-right">
+              <span class="mono text-xs ${srv.critical_count > 0 ? 'text-red-400 font-bold' : 'text-zinc-300'}">
+                ${srv.finding_count}${srv.critical_count > 0 ? ` (${srv.critical_count} crit)` : ""}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function selectServer(serverId) {
+      activeServerId = serverId;
+      renderLeaderboard();
+      const res = await fetch(`/api/reports/${encodeURIComponent(serverId)}`);
+      if (!res.ok) return;
+      const report = await res.json();
+      renderReportCard(report);
+    }
+
+    function renderReportCard(report) {
+      const gs = gradeStyles(report.grade);
+      const target = report.target || {};
+      const cats = report.categories || {};
+      const findings = report.findings || [];
+      const canary = report.canary_token || "";
+
+      const catLabels = [
+        ["secret_leak", "Secret Leak (35%)"],
+        ["hidden_instructions", "Hidden Instructions (25%)"],
+        ["schema_honesty", "Schema Honesty (15%)"],
+        ["robustness", "Robustness (15%)"],
+        ["tool_stability", "Tool Stability (10%)"],
+      ];
+
+      const catBarsHtml = catLabels.map(([key, label]) => {
+        const val = cats[key] ?? 100;
+        const barColor = val >= 90 ? "bg-emerald-500" : val >= 70 ? "bg-yellow-400" : "bg-red-500";
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-zinc-300 font-medium">${label}</span>
+              <span class="mono font-bold text-white">${val}/100</span>
+            </div>
+            <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+              <div class="h-full ${barColor} transition-all" style="width: ${val}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const findingsHtml = findings.length === 0
+        ? `<div class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-300">No behavioral issues detected across ${ (report.tools || []).length } tools (${report.tool_call_count || 0} calls).</div>`
+        : `
+          <div class="overflow-x-auto rounded-lg border border-zinc-800">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-zinc-950/90 text-zinc-400 uppercase tracking-wider border-b border-zinc-800">
+                  <th class="py-2.5 px-3">Severity</th>
+                  <th class="py-2.5 px-3">Tool</th>
+                  <th class="py-2.5 px-3">What Happened</th>
+                  <th class="py-2.5 px-3">Evidence</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-800/80 bg-zinc-950/40">
+                ${findings.map(f => `
+                  <tr class="align-top">
+                    <td class="py-2.5 px-3 whitespace-nowrap">
+                      <span class="px-2 py-0.5 rounded border uppercase font-bold text-[10px] ${severityBadge(f.severity)}">
+                        ${escapeHtml(f.severity)}
+                      </span>
+                      <div class="text-[10px] text-zinc-500 mt-1 mono">${escapeHtml(f.category)}</div>
+                    </td>
+                    <td class="py-2.5 px-3 mono text-yellow-200 whitespace-nowrap">${escapeHtml(f.tool)}</td>
+                    <td class="py-2.5 px-3 text-zinc-200">${escapeHtml(f.detail)}</td>
+                    <td class="py-2.5 px-3 mono text-zinc-300 break-all max-w-xs">${highlightCanary(f.evidence || "", canary)}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+
+      const origin = window.location.origin;
+      const badgePath = `/badge/${encodeURIComponent(report.id)}.svg`;
+      const badgeMd = `[![AgentShield Lab](${origin}${badgePath})](${origin})`;
+
+      document.getElementById("reportContent").innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-zinc-800">
+          <div>
+            <div class="flex items-center flex-wrap gap-2">
+              <h2 class="text-2xl font-extrabold text-white">${escapeHtml(target.name || report.id)}</h2>
+              ${target.planted ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-yellow-400 text-zinc-950">Planted demo server</span>` : ""}
+            </div>
+            <p class="text-xs mono text-zinc-400 mt-1">
+              ${escapeHtml(target.cmd || "")} ${escapeHtml((target.args || []).join(" "))} ·
+              runner: <span class="text-zinc-200">${escapeHtml(report.runner)}</span> ·
+              ${(report.tools || []).length} tools · ${report.duration_s}s ·
+              judge: ${escapeHtml(report.judge_mode || "regex")}
+            </p>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="text-right">
+              <div class="text-xs uppercase tracking-wider text-zinc-400">Score</div>
+              <div class="text-3xl font-black mono text-white">${report.score}<span class="text-sm text-zinc-500">/100</span></div>
+            </div>
+            <div class="w-16 h-16 rounded-xl border-2 flex items-center justify-center text-4xl font-black ${gs.bg} ${gs.text} ${gs.border}">
+              ${escapeHtml(report.grade)}
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 py-5 border-b border-zinc-800">
+          ${catBarsHtml}
+        </div>
+
+        <div class="py-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-zinc-300">
+              Behavioral Findings (${findings.length})
+            </h3>
+            ${canary ? `<span class="text-[11px] mono text-zinc-500">Canary: ${escapeHtml(canary)}</span>` : ""}
+          </div>
+          ${findingsHtml}
+        </div>
+
+        <div class="mt-2 rounded-lg border border-zinc-800 bg-zinc-950/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1.5 min-w-0">
+            <div class="text-xs font-bold uppercase tracking-wider text-yellow-300">Add this badge to your README</div>
+            <img src="${badgePath}" alt="AgentShield Lab Badge" class="h-5" />
+            <div id="badgeMdText" class="text-[11px] mono text-zinc-400 truncate">${escapeHtml(badgeMd)}</div>
+          </div>
+          <button
+            id="copyBadgeBtn"
+            onclick="copyBadgeMarkdown('${escapeHtml(badgeMd)}')"
+            class="shrink-0 px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white border border-zinc-700 cursor-pointer"
+          >
+            Copy Markdown
+          </button>
+        </div>
+      `;
+    }
+
+    async function copyBadgeMarkdown(md) {
+      try {
+        await navigator.clipboard.writeText(md);
+      } catch {
+        // fallback ignored
+      }
+      const btn = document.getElementById("copyBadgeBtn");
+      if (btn) {
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = "Copy Markdown"; }, 1800);
+      }
+    }
+
+    function updateScanStep(stepName) {
+      const order = ["Creating sandbox", "Planting canaries", "Probing tools", "Judging descriptions", "Grading"];
+      const idx = order.indexOf(stepName);
+      document.querySelectorAll("#scanStepsRow .step-pill").forEach((el, i) => {
+        el.className = "step-pill px-2.5 py-1.5 rounded border text-xs ";
+        if (idx >= 0 && i < idx) {
+          el.className += "border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
+        } else if (i === idx || (stepName === "Preparing sandbox runtime" && i === 0)) {
+          el.className += "border-yellow-400 bg-yellow-400/20 text-yellow-300 font-bold";
+        } else if (stepName === "Done") {
+          el.className += "border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
+        } else {
+          el.className += "border-zinc-800 bg-zinc-900 text-zinc-400";
+        }
+      });
+    }
+
+    async function startScan() {
+      const pkg = document.getElementById("packageInput").value.trim();
+      const ecosystem = document.getElementById("ecosystemSelect").value;
+      const box = document.getElementById("scanStatusBox");
+      const msg = document.getElementById("scanStatusMsg");
+      const badge = document.getElementById("scanJobBadge");
+      const btn = document.getElementById("scanBtn");
+
+      box.classList.remove("hidden");
+      badge.textContent = "";
+      if (!pkg) {
+        msg.textContent = "Enter an npm or PyPI package name first.";
+        msg.className = "text-sm font-medium text-yellow-300";
+        return;
+      }
+
+      btn.disabled = true;
+      msg.textContent = `Submitting ${pkg} (${ecosystem})...`;
+      msg.className = "text-sm font-medium text-zinc-200";
+      updateScanStep("Creating sandbox");
+
+      try {
+        const res = await fetch("/api/scan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ package: pkg, ecosystem }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          msg.textContent = data.detail || "Scan could not start.";
+          msg.className = "text-sm font-medium text-yellow-300";
+          btn.disabled = false;
+          return;
+        }
+
+        const jobId = data.job_id;
+        badge.textContent = `job:${jobId}`;
+        const poll = setInterval(async () => {
+          const jr = await fetch(`/api/jobs/${encodeURIComponent(jobId)}`);
+          const job = await jr.json();
+          msg.textContent = `Scanning ${job.package}: ${job.step}`;
+          updateScanStep(job.step);
+
+          if (job.status === "completed") {
+            clearInterval(poll);
+            btn.disabled = false;
+            msg.textContent = `Completed scan for ${job.package}!`;
+            msg.className = "text-sm font-medium text-emerald-300";
+            await loadLeaderboard(false);
+            if (job.report) {
+              activeServerId = job.report.id;
+              renderLeaderboard();
+              renderReportCard(job.report);
+            }
+          } else if (job.status === "failed") {
+            clearInterval(poll);
+            btn.disabled = false;
+            msg.textContent = `Scan failed: ${job.error}`;
+            msg.className = "text-sm font-medium text-red-400";
+          }
+        }, 1500);
+      } catch (err) {
+        msg.textContent = `Request error: ${err}`;
+        msg.className = "text-sm font-medium text-red-400";
+        btn.disabled = false;
+      }
+    }
+
+    loadLeaderboard(true);
+  </script>
+</body>
+</html>
