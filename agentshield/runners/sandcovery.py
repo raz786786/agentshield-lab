@@ -142,7 +142,7 @@ def run_sandcovery_scan(
         create_kwargs: dict[str, Any] = {
             "idempotency_key": str(uuid.uuid4()),
             "slug": slug,
-            "ttl_seconds": 900,
+            "ttl_seconds": int(os.environ.get("SANDCOVERY_TTL_SECONDS", "300")),
         }
         if custom_image:
             create_kwargs["image"] = custom_image
