@@ -1,0 +1,20 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://agentshield-lab.onrender.com/api/$1"
+    },
+    {
+      "source": "/badge/(.*)",
+      "destination": "https://agentshield-lab.onrender.com/badge/$1"
+    },
+    {
+      "source": "/mcp",
+      "destination": "https://agentshield-lab.onrender.com/mcp"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/app/static/index.html"
+    }
+  ]
+}

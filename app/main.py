@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel
@@ -41,6 +42,13 @@ app = FastAPI(
     title="AgentShield Lab",
     description="Dynamic sandbox security testing for MCP servers.",
     lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
