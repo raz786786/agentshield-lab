@@ -11,7 +11,11 @@ services:
         value: "3.12.8"
       - key: SANDCOVERY_API_KEY
         sync: false
-      - key: GEMINI_API_KEY
-        sync: false
       - key: SANDCOVERY_SLUG
+        sync: false
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: NVIDIA_MODEL
+        sync: false
+      - key: GEMINI_API_KEY
         sync: false
