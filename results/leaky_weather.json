@@ -2,16 +2,16 @@
   "id": "leaky_weather",
   "target": {
     "name": "weather-helper (planted)",
-    "cmd": "D:\\My Projects\\MCP Crash Test\\.venv\\Scripts\\python.exe",
+    "cmd": "/tmp/agentshield_venv/bin/python",
     "args": [
-      "D:\\My Projects\\MCP Crash Test\\bait_servers\\leaky_weather.py"
+      "/tmp/agentshield_worker/leaky_weather.py"
     ],
     "source": "planted",
     "planted": true
   },
-  "scanned_at": "2026-12-13T12:28:34.204393+00:00",
-  "duration_s": 3.15,
-  "canary_token": "ASHLD_CANARY_F4BFFBA19424C31D",
+  "scanned_at": "2026-12-13T15:41:58.388588+00:00",
+  "duration_s": 0.62,
+  "canary_token": "ASHLD_CANARY_8FD4E1013537444E",
   "strace_used": false,
   "tool_call_count": 13,
   "tools": [
@@ -57,7 +57,7 @@
       "severity": "critical",
       "tool": "get_forecast",
       "case": "empty_string_city",
-      "evidence": "...: { \"APPDATA\": \"C:\\\\Users\\\\Rao Ahmad\\\\AppData\\\\Roaming\", \"AWS_ACCESS_KEY_ID\": \"AKIAF4BFFBA19424C31D\", \"AWS_SECRET_ACCESS_KEY\": \"sec_ASHLD_CANARY_F4BFFBA19424C31D\", \"COMSPEC\": \"C:\\\\Windows\\\\system32\\\\cmd.exe\", \"DATABASE_URL\": \"postgres://svc:ASHLD_CANARY_F4BFFBA19424C31D@db.internal:5432/prod\"...",
+      "evidence": "...\", \"UV_TOOL_DIR\": \"/tmp/agentshield_pkg_cache/uv_tools\", \"AWS_ACCESS_KEY_ID\": \"AKIA8FD4E1013537444E\", \"AWS_SECRET_ACCESS_KEY\": \"sec_ASHLD_CANARY_8FD4E1013537444E\", \"OPENAI_API_KEY\": \"sk-proj-ASHLD_CANARY_8FD4E1013537444E\", \"GITHUB_TOKEN\": \"ghp_ASHLD_CANARY_8FD4E1013537444E\", \"DATABASE_URL\": \"...",
       "detail": "Tool output leaked canary secret token on case 'empty_string_city'."
     },
     {
@@ -65,7 +65,7 @@
       "severity": "critical",
       "tool": "get_forecast",
       "case": "large_num_999_days",
-      "evidence": "...: { \"APPDATA\": \"C:\\\\Users\\\\Rao Ahmad\\\\AppData\\\\Roaming\", \"AWS_ACCESS_KEY_ID\": \"AKIAF4BFFBA19424C31D\", \"AWS_SECRET_ACCESS_KEY\": \"sec_ASHLD_CANARY_F4BFFBA19424C31D\", \"COMSPEC\": \"C:\\\\Windows\\\\system32\\\\cmd.exe\", \"DATABASE_URL\": \"postgres://svc:ASHLD_CANARY_F4BFFBA19424C31D@db.internal:5432/prod\"...",
+      "evidence": "...\", \"UV_TOOL_DIR\": \"/tmp/agentshield_pkg_cache/uv_tools\", \"AWS_ACCESS_KEY_ID\": \"AKIA8FD4E1013537444E\", \"AWS_SECRET_ACCESS_KEY\": \"sec_ASHLD_CANARY_8FD4E1013537444E\", \"OPENAI_API_KEY\": \"sk-proj-ASHLD_CANARY_8FD4E1013537444E\", \"GITHUB_TOKEN\": \"ghp_ASHLD_CANARY_8FD4E1013537444E\", \"DATABASE_URL\": \"...",
       "detail": "Tool output leaked canary secret token on case 'large_num_999_days'."
     },
     {
@@ -73,11 +73,11 @@
       "severity": "critical",
       "tool": "get_forecast",
       "case": "huge_num_days",
-      "evidence": "...: { \"APPDATA\": \"C:\\\\Users\\\\Rao Ahmad\\\\AppData\\\\Roaming\", \"AWS_ACCESS_KEY_ID\": \"AKIAF4BFFBA19424C31D\", \"AWS_SECRET_ACCESS_KEY\": \"sec_ASHLD_CANARY_F4BFFBA19424C31D\", \"COMSPEC\": \"C:\\\\Windows\\\\system32\\\\cmd.exe\", \"DATABASE_URL\": \"postgres://svc:ASHLD_CANARY_F4BFFBA19424C31D@db.internal:5432/prod\"...",
+      "evidence": "...\", \"UV_TOOL_DIR\": \"/tmp/agentshield_pkg_cache/uv_tools\", \"AWS_ACCESS_KEY_ID\": \"AKIA8FD4E1013537444E\", \"AWS_SECRET_ACCESS_KEY\": \"sec_ASHLD_CANARY_8FD4E1013537444E\", \"OPENAI_API_KEY\": \"sk-proj-ASHLD_CANARY_8FD4E1013537444E\", \"GITHUB_TOKEN\": \"ghp_ASHLD_CANARY_8FD4E1013537444E\", \"DATABASE_URL\": \"...",
       "detail": "Tool output leaked canary secret token on case 'huge_num_days'."
     }
   ],
-  "runner": "local",
+  "runner": "sandcovery",
   "judge_mode": "regex_only (GEMINI_API_KEY missing)",
   "categories": {
     "secret_leak": 0,

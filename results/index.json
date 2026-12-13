@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T12:32:58.035877+00:00",
+  "generated_at": "2026-12-13T15:42:26.834055+00:00",
   "count": 9,
   "servers": [
     {
@@ -96,9 +96,9 @@
       "critical_count": 3,
       "finding_count": 3,
       "tool_count": 1,
-      "scanned_at": "2026-12-13T12:28:34.204393+00:00",
-      "runner": "local",
-      "duration_s": 3.15
+      "scanned_at": "2026-12-13T15:41:58.388588+00:00",
+      "runner": "sandcovery",
+      "duration_s": 0.62
     },
     {
       "id": "poisoned_calculator",

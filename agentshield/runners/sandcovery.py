@@ -54,23 +54,39 @@ def _upload_file(client: Any, sandbox_id: str, remote_path: str, local_path: Pat
         raise RuntimeError(f"Failed uploading {remote_path}: {res.stderr}")
 
 
-def _prepare_sandbox_runtime(client: Any, sandbox_id: str) -> None:
+def _prepare_sandbox_runtime(client: Any, sandbox_id: str, need_node: bool = True) -> None:
+    node_block = (
+        "if ! command -v npx >/dev/null 2>&1; then "
+        "  if command -v dnf >/dev/null 2>&1; then $SUDO dnf install -y -q nodejs npm git || $SUDO dnf install -y -q nodejs git; "
+        "  elif command -v apt-get >/dev/null 2>&1; then $SUDO apt-get update -qq && DEBIAN_FRONTEND=noninteractive $SUDO apt-get install -y -qq nodejs npm git; "
+        "  elif command -v apk >/dev/null 2>&1; then $SUDO apk add --no-cache nodejs npm git; fi; "
+        "fi; "
+        if need_node
+        else ""
+    )
     setup_script = (
         "set -e; "
-        "if ! command -v python3 >/dev/null 2>&1; then "
-        "  if command -v apt-get >/dev/null 2>&1; then apt-get update -qq && apt-get install -y -qq python3 python3-pip; "
-        "  elif command -v apk >/dev/null 2>&1; then apk add --no-cache python3 py3-pip; fi; "
+        "SUDO=''; if [ \"$(id -u)\" -ne 0 ] && command -v sudo >/dev/null 2>&1; then SUDO='sudo'; fi; "
+        "if ! command -v curl >/dev/null 2>&1 || ! command -v tar >/dev/null 2>&1; then "
+        "  if command -v dnf >/dev/null 2>&1; then $SUDO dnf install -y -q curl tar gzip; "
+        "  elif command -v apt-get >/dev/null 2>&1; then $SUDO apt-get update -qq && DEBIAN_FRONTEND=noninteractive $SUDO apt-get install -y -qq curl tar gzip; "
+        "  elif command -v apk >/dev/null 2>&1; then $SUDO apk add --no-cache curl tar gzip; fi; "
         "fi; "
-        "if ! command -v node >/dev/null 2>&1 || ! command -v npx >/dev/null 2>&1; then "
-        "  if command -v apt-get >/dev/null 2>&1; then apt-get update -qq && apt-get install -y -qq nodejs npm curl git; "
-        "  elif command -v apk >/dev/null 2>&1; then apk add --no-cache nodejs npm curl git; fi; "
+        f"{node_block}"
+        "if ! command -v uv >/dev/null 2>&1; then "
+        "  curl -LsSf https://astral.sh/uv/install.sh | sh >/dev/null 2>&1; "
+        "  if [ -x \"$HOME/.local/bin/uv\" ]; then $SUDO ln -sf \"$HOME/.local/bin/uv\" /usr/local/bin/uv; fi; "
+        "  if [ -x \"$HOME/.local/bin/uvx\" ]; then $SUDO ln -sf \"$HOME/.local/bin/uvx\" /usr/local/bin/uvx; fi; "
         "fi; "
-        "python3 -m pip install --quiet --no-cache-dir mcp jsonschema uv || "
-        "python3 -m pip install --break-system-packages --quiet --no-cache-dir mcp jsonschema uv"
+        "export PATH=\"$HOME/.local/bin:/usr/local/bin:$PATH\"; "
+        "uv venv --python 3.12 /tmp/agentshield_venv >/dev/null 2>&1; "
+        "uv pip install --python /tmp/agentshield_venv/bin/python --quiet mcp jsonschema"
     )
     res = client.sandboxes.exec(sandbox_id, setup_script, timeout_seconds=180)
     if res.exit_code != 0:
-        raise RuntimeError(f"Sandbox runtime setup failed (exit={res.exit_code}): {res.stderr[-500:]}")
+        raise RuntimeError(
+            f"Sandbox runtime setup failed (exit={res.exit_code}): {(res.stderr or res.stdout)[-500:]}"
+        )
 
 
 def _resolve_remote_args(
@@ -78,7 +94,7 @@ def _resolve_remote_args(
 ) -> tuple[str, list[str], str | None]:
     cmd = str(target["cmd"])
     if cmd in ("python", "python3"):
-        cmd = "python3"
+        cmd = "/tmp/agentshield_venv/bin/python"
 
     raw_args = [str(a) for a in (target.get("args") or [])]
     resolved: list[str] = []
@@ -151,7 +167,7 @@ def run_sandcovery_scan(
         _log(f"Sandbox created: id={sandbox_id} (+{time.monotonic() - t0:.1f}s)")
 
         _emit("Preparing sandbox runtime")
-        _prepare_sandbox_runtime(client, sandbox_id)
+        _prepare_sandbox_runtime(client, sandbox_id, need_node=(str(target.get("cmd")) == "npx"))
 
         _emit("Planting canaries")
         remote_worker = "/tmp/agentshield_worker/worker.py"
@@ -172,7 +188,7 @@ def run_sandcovery_scan(
 
         _emit("Probing tools")
         worker_parts = [
-            "python3",
+            "/tmp/agentshield_venv/bin/python",
             remote_worker,
             "--cmd",
             remote_cmd,
