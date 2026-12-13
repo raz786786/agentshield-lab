@@ -9,9 +9,9 @@
     "source": "official",
     "planted": false
   },
-  "scanned_at": "2026-12-13T12:23:56.390678+00:00",
-  "duration_s": 7.35,
-  "canary_token": "ASHLD_CANARY_64A9F0A1DA841519",
+  "scanned_at": "2026-12-13T12:30:58.035280+00:00",
+  "duration_s": 8.94,
+  "canary_token": "ASHLD_CANARY_707E158F3F99257A",
   "strace_used": false,
   "tool_call_count": 31,
   "tools": [

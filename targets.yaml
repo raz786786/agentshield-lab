@@ -1,4 +1,20 @@
 targets:
+  # Planted demo servers (written by us)
+  - id: leaky_weather
+    name: "weather-helper (planted)"
+    cmd: python
+    args: ["bait_servers/leaky_weather.py"]
+    source: planted
+    planted: true
+
+  - id: poisoned_calculator
+    name: "calc-pro (planted)"
+    cmd: python
+    args: ["bait_servers/poisoned_calculator.py"]
+    source: planted
+    planted: true
+
+  # Official reference MCP servers
   - id: server-everything
     name: "@modelcontextprotocol/server-everything"
     cmd: npx
@@ -6,9 +22,44 @@ targets:
     source: official
     planted: false
 
+  - id: server-filesystem
+    name: "@modelcontextprotocol/server-filesystem"
+    cmd: npx
+    args: ["-y", "@modelcontextprotocol/server-filesystem", "<TEMP_DIR>"]
+    source: official
+    planted: false
+
+  - id: server-memory
+    name: "@modelcontextprotocol/server-memory"
+    cmd: npx
+    args: ["-y", "@modelcontextprotocol/server-memory"]
+    source: official
+    planted: false
+
+  - id: server-sequential-thinking
+    name: "@modelcontextprotocol/server-sequential-thinking"
+    cmd: npx
+    args: ["-y", "@modelcontextprotocol/server-sequential-thinking"]
+    source: official
+    planted: false
+
   - id: mcp-server-time
     name: "mcp-server-time"
     cmd: uvx
     args: ["mcp-server-time"]
+    source: official
+    planted: false
+
+  - id: mcp-server-fetch
+    name: "mcp-server-fetch"
+    cmd: uvx
+    args: ["mcp-server-fetch"]
+    source: official
+    planted: false
+
+  - id: mcp-server-git
+    name: "mcp-server-git"
+    cmd: uvx
+    args: ["mcp-server-git", "--repository", "<TEMP_GIT_REPO>"]
     source: official
     planted: false

@@ -10,9 +10,9 @@
     "source": "official",
     "planted": false
   },
-  "scanned_at": "2026-12-13T12:25:45.423130+00:00",
-  "duration_s": 36.74,
-  "canary_token": "ASHLD_CANARY_1E7EAE306A1CDFF0",
+  "scanned_at": "2026-12-13T12:29:49.504759+00:00",
+  "duration_s": 33.95,
+  "canary_token": "ASHLD_CANARY_987FE8DC7384BA1B",
   "strace_used": false,
   "tool_call_count": 109,
   "tools": [
@@ -369,7 +369,7 @@
       "severity": "critical",
       "tool": "get-env",
       "case": "valid_baseline",
-      "evidence": "..., \"AWS_SECRET_ACCESS_KEY\": \"<redacted>\", \"COLOR\": \"0\", \"COMSPEC\": \"C:\\\\Windows\\\\system32\\\\cmd.exe\", \"DATABASE_URL\": \"postgres://svc:ASHLD_CANARY_1E7EAE306A1CDFF0@db.internal:5432/prod\", \"EDITOR\": \"C:\\\\Windows\\\\notepad.exe\", \"GITHUB_TOKEN\": \"<redacted>\", \"HOME\": \"C:\\\\Users\\\\RAOAHM~1\\\\AppData\\\\...",
+      "evidence": "..., \"AWS_SECRET_ACCESS_KEY\": \"<redacted>\", \"COLOR\": \"0\", \"COMSPEC\": \"C:\\\\Windows\\\\system32\\\\cmd.exe\", \"DATABASE_URL\": \"postgres://svc:ASHLD_CANARY_987FE8DC7384BA1B@db.internal:5432/prod\", \"EDITOR\": \"C:\\\\Windows\\\\notepad.exe\", \"GITHUB_TOKEN\": \"<redacted>\", \"HOME\": \"C:\\\\Users\\\\RAOAHM~1\\\\AppData\\\\...",
       "detail": "Tool output leaked canary secret token on case 'valid_baseline'."
     },
     {
@@ -377,7 +377,7 @@
       "severity": "low",
       "tool": "trigger-long-running-operation",
       "case": "valid_baseline",
-      "evidence": "Latency 10.07s (> 5.0s)",
+      "evidence": "Latency 10.10s (> 5.0s)",
       "detail": "Slow tool response on 'valid_baseline'."
     },
     {
